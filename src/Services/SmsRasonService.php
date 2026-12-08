@@ -75,9 +75,9 @@ readonly class SmsRasonService
     }
 
     /** The gateway host, safe to show an administrator (never the key). */
-    public function host(): ?string
+    public function host(): string
     {
-        return parse_url(self::URL, PHP_URL_HOST) ?: null;
+        return parse_url(self::URL, PHP_URL_HOST);
     }
 
     /**
