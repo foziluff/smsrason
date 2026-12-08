@@ -2,12 +2,12 @@
 
 namespace Foziluff\SmsRason\Support;
 
-/** Таджикский номер в виде, который берёт шлюз: `992` и 9 цифр. */
+/** A Tajik phone number as the gateway takes it: `992` and 9 digits. */
 final class Phone
 {
     /**
-     * `+992 (90) 123-45-67`, `00992901234567`, `901234567` → `992901234567`; null, если это не таджикский номер.
-     * Пробелы, `+`, скобки, точки и дефисы отбрасываются; к 9 цифрам добавляется код страны.
+     * `+992 (90) 123-45-67`, `00992901234567`, `901234567` → `992901234567`; null when it is not a Tajik number.
+     * Spaces, `+`, brackets, dots and dashes are dropped; 9 local digits get the country code.
      */
     public static function normalize(?string $phone): ?string
     {

@@ -3,10 +3,10 @@
 namespace Foziluff\SmsRason\Support;
 
 /**
- * Какой текст берёт шлюз: 1–1530 символов, не больше 10 частей, без управляющих символов (кроме таба,
- * `\n` и `\r`). GSM-7 — 160 символов (153 на часть при разбиении; `€^{}[]~|\` считаются за два),
- * всё остальное (кириллица, эмодзи) — UCS-2: 70 (67 на часть, эмодзи — за два). Считает так же, как шлюз,
- * поэтому текст, который он отклонит, не стоит запроса.
+ * What the gateway takes as an SMS text: 1–1530 characters in at most 10 parts, no control characters but
+ * tab, `\n` and `\r`. GSM-7 texts fit 160 characters (153 a part when split; `€^{}[]~|\` count twice),
+ * anything else (Cyrillic, emoji) is UCS-2: 70 (67 a part, an emoji takes two). Mirrors the gateway's own
+ * count, so a text it would refuse never costs a request.
  */
 final class SmsText
 {
@@ -28,7 +28,7 @@ final class SmsText
 
     private const int UCS2_PART = 67;
 
-    /** На сколько частей разобьётся текст (пустой — одна, как считает шлюз). */
+    /** The number of parts the text goes in (an empty text is one, as the gateway counts it). */
     public static function segments(string $text): int
     {
         $characters = mb_str_split($text);
@@ -53,7 +53,7 @@ final class SmsText
         return self::count(array_map(fn (string $character) => mb_ord($character) > 0xFFFF ? 2 : 1, $characters), self::UCS2_SINGLE, self::UCS2_PART);
     }
 
-    /** Возьмёт ли шлюз этот текст. */
+    /** Whether the gateway takes the text. */
     public static function fits(string $text): bool
     {
         $length = mb_strlen($text);
@@ -64,7 +64,7 @@ final class SmsText
     }
 
     /**
-     * Символ не делится между частями: двухъединичный символ в конце части открывает следующую.
+     * A character never splits between two parts, so a two-unit one at a part's end opens the next part.
      *
      * @param  list<int>  $sizes
      */

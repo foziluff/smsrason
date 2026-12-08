@@ -2,13 +2,13 @@
 
 namespace Foziluff\SmsRason\Support;
 
-/** Что принял шлюз: id сообщений (в порядке номеров), стоимость в дирамах и сколько номеров отброшено. */
+/** What the gateway took: the message ids (in the order of the numbers), the cost in dirams and the numbers left out. */
 final readonly class SmsSent
 {
     /**
      * @param  list<int>  $ids
-     * @param  int  $cost  в дирамах (100 дирамов = 1 сомони), списано сразу
-     * @param  int  $rejected  не таджикский номер, повтор или отклонён шлюзом
+     * @param  int  $cost  in dirams (100 dirams = 1 somoni), charged at once
+     * @param  int  $rejected  not a Tajik number, a duplicate or refused by the gateway
      */
     public function __construct(
         public array $ids = [],
@@ -16,13 +16,13 @@ final readonly class SmsSent
         public int $rejected = 0,
     ) {}
 
-    /** Сколько сообщений принято. */
+    /** The number of messages taken. */
     public function count(): int
     {
         return count($this->ids);
     }
 
-    /** id одного сообщения (или первого из рассылки). */
+    /** The id of the message (the first one of a bulk). */
     public function id(): ?int
     {
         return $this->ids[0] ?? null;
@@ -33,7 +33,7 @@ final readonly class SmsSent
         return new self([...$this->ids, ...$other->ids], $this->cost + $other->cost, $this->rejected + $other->rejected);
     }
 
-    /** Стоимость в сомони для людей: `16` → `0.16`. */
+    /** The cost in somoni for people: `16` → `0.16`. */
     public function costText(): string
     {
         return sprintf('%d.%02d', intdiv($this->cost, 100), $this->cost % 100);

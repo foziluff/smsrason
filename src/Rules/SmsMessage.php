@@ -6,7 +6,7 @@ use Closure;
 use Foziluff\SmsRason\Support\SmsText;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-/** Текст, который возьмёт шлюз: `'text' => ['required', new SmsMessage]`. */
+/** A text the gateway takes: `'text' => ['required', new SmsMessage]`. */
 class SmsMessage implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void

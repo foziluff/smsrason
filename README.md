@@ -1,21 +1,21 @@
 # SmsRason SMS for Laravel
 
-Простая отправка SMS через шлюз [SmsRason](https://smsrason.com) (Sendline) — одной строкой.
+Send SMS through the [SmsRason](https://smsrason.com) (Sendline) gateway in one line.
 
 ```php
-SmsRason::send('+992 90 123 45 67', 'Салом! Код: 4821');
+SmsRason::send('+992 90 123 45 67', 'Your code: 4821');
 ```
 
 ## Features
 
-- **Одна строка**: `SmsRason::send($phone, $text)` — без билдеров, DTO и настроек.
-- **Никаких двойных списаний**: у каждого сообщения есть `client_reference`. Таймаут, 5xx и обрыв связи повторяются с тем же reference — шлюз отвечает тем же сообщением и списывает один раз.
-- **Рассылки любого размера**: `SmsRason::bulk($phones, $text)` сам режет на запросы по 500, убирает дубли и неверные номера, а номера, отклонённые шлюзом, выкидывает и досылает остальным.
-- **Номер в любом виде**: `+992 (90) 123-45-67`, `00992901234567`, `901234567` → `992901234567`.
-- **Лишний запрос не уходит**: текст, который шлюз отклонит (больше 10 частей, управляющие символы), отсекается до запроса. Подсчёт частей GSM-7 / UCS-2 такой же, как у шлюза.
-- **Понятные ошибки**: каждая причина — свой класс исключения. Без переводов и привязки к языку: тексты для пользователя задаёт сам проект.
-- **Безопасно**: ключ только в заголовке, в лог не попадают ни номер, ни текст, ни ключ.
-- **Zero config**: публиковать ничего не нужно, хватает одной переменной в `.env`. Работает с `config:cache` и Octane.
+- **One line**: `SmsRason::send($phone, $text)`: no builders, DTOs or setup.
+- **Never charged twice**: every message carries a `client_reference`. Timeouts, 5xx errors and dropped connections are retried with the same reference, and the gateway answers a repeat with the same message and charges it once.
+- **Bulk of any size**: `SmsRason::bulk($phones, $text)` splits into requests of 500, drops duplicates and invalid numbers, and resends to the rest when the gateway refuses some numbers.
+- **Any phone format**: `+992 (90) 123-45-67`, `00992901234567` and `901234567` all become `992901234567`.
+- **No wasted requests**: a text the gateway would refuse (over 10 parts, control characters) is rejected before any request. Parts are counted as GSM-7 / UCS-2, exactly as the gateway counts them.
+- **Clear errors**: every failure reason has its own exception class. No translations and no language lock-in: your project writes its own user-facing texts.
+- **Secure**: the key goes in the header only, and the log never holds the phone, the text or the key.
+- **Zero config**: nothing to publish, one `.env` variable is enough. Works with `config:cache` and Octane.
 
 ## Requirements
 
@@ -30,15 +30,15 @@ composer require foziluff/smsrason
 
 ## Configuration
 
-Добавьте ключ интеграции в `.env`:
+Add your integration key to `.env`:
 
 ```env
 SMSRASON_API_KEY=sms_xxxxxxxxxxxxxxxx
 ```
 
-Ключ сам задаёт имя отправителя — передавать `sender` не нужно.
+The key defines the sender name, so there is no `sender` to pass.
 
-Необязательные переменные:
+Optional variables:
 
 ```env
 SMSRASON_URL=https://smsrason.com/api/v1
@@ -46,7 +46,7 @@ SMSRASON_CONNECT_TIMEOUT=5
 SMSRASON_TIMEOUT=15
 ```
 
-Если нужно поменять конфиг (необязательно):
+To change the config file (optional):
 
 ```bash
 php artisan vendor:publish --tag=smsrason-config
@@ -54,53 +54,53 @@ php artisan vendor:publish --tag=smsrason-config
 
 ## Usage
 
-### Одно SMS
+### Send one SMS
 
 ```php
 use Foziluff\SmsRason\Facades\SmsRason;
 
-$sent = SmsRason::send('+992 90 123 45 67', 'Ваш заказ #1234 готов');
+$sent = SmsRason::send('+992 90 123 45 67', 'Your order #1234 is ready');
 
-$sent->id();        // 1000 — id сообщения в шлюзе
-$sent->cost;        // 16 — стоимость в дирамах
-$sent->costText();  // "0.16" — в сомони
+$sent->id();        // 1000: the message id at the gateway
+$sent->cost;        // 16: the cost in dirams
+$sent->costText();  // "0.16": the cost in somoni
 ```
 
-### Защита от повторной отправки (reference)
+### Protection against double sending (reference)
 
-Передайте свой `reference`, и повтор (двойной клик, повторный запуск крона, ретрай очереди) не отправит и не спишет второй раз:
+Pass your own `reference`, and a repeat (a double click, a second cron run, a queue retry) is neither sent nor charged again:
 
 ```php
 SmsRason::send($client->phone, $text, reference: "order-{$order->id}");
-SmsRason::send($client->phone, $text, reference: "order-{$order->id}"); // то же сообщение, cost = 0
+SmsRason::send($client->phone, $text, reference: "order-{$order->id}"); // the same message, cost = 0
 ```
 
-Reference: латиница, цифры, `.`, `_`, `-`, до 64 символов (у рассылки до 60). Без него каждый вызов — новое сообщение.
+A reference is latin letters, digits, `.`, `_` and `-`, up to 64 characters (up to 60 for a bulk). Without one, every call is a new message.
 
-### Рассылка
+### Bulk
 
 ```php
 $sent = SmsRason::bulk(
-    ['+992 90 123 45 67', '918887766', 'не номер', '992901234567'],
-    'Скидка 20% до воскресенья!',
+    ['+992 90 123 45 67', '918887766', 'not a phone', '992901234567'],
+    '20% off until Sunday!',
 );
 
-$sent->count();   // 2 — принято
-$sent->rejected;  // 2 — неверный номер и дубль
+$sent->count();   // 2: accepted
+$sent->rejected;  // 2: an invalid number and a duplicate
 $sent->ids;       // [1001, 1002]
-$sent->cost;      // общая стоимость в дирамах
+$sent->cost;      // the total cost in dirams
 ```
 
-### В очереди и кроне
+### In queues and cron jobs
 
-Шлюз пропускает 600 сообщений в минуту. На странице лучше сразу показать ошибку, а в фоне — подождать лимит:
+The gateway takes 600 messages a minute. On a page it is better to show the error at once; in the background, wait for the limit:
 
 ```php
 SmsRason::send($phone, $text, reference: "remind-{$sale->id}", wait: true);
 SmsRason::bulk($phones, $text, wait: true);
 ```
 
-### Без фасада
+### Without the facade
 
 ```php
 use Foziluff\SmsRason\Services\SmsRasonService;
@@ -110,14 +110,14 @@ public function __construct(private SmsRasonService $sms) {}
 $this->sms->send($phone, $text);
 ```
 
-### Проверить, настроен ли шлюз
+### Check whether the gateway is configured
 
 ```php
 if (SmsRason::configured()) {
     // ...
 }
 
-SmsRason::host(); // "smsrason.com" — показать в админке (ключ никогда не показывается)
+SmsRason::host(); // "smsrason.com": safe to show in an admin panel (the key is never exposed)
 ```
 
 ## Validation
@@ -135,7 +135,7 @@ public function rules(): array
 }
 ```
 
-Хелперы:
+Helpers:
 
 ```php
 use Foziluff\SmsRason\Support\Phone;
@@ -143,26 +143,26 @@ use Foziluff\SmsRason\Support\SmsText;
 
 Phone::normalize('+992 (90) 123-45-67'); // "992901234567"
 Phone::normalize('12345');               // null
-SmsText::segments('Салом!');             // 1 — на сколько частей разобьётся
-SmsText::fits($text);                    // возьмёт ли шлюз текст
+SmsText::segments('Hello!');             // 1: how many parts the text takes
+SmsText::fits($text);                    // whether the gateway takes the text
 ```
 
 ## Error Handling
 
-Все ошибки наследуют `Foziluff\SmsRason\Exceptions\SmsException`. Причину говорит **класс** исключения, а текст для пользователя вы пишете сами, на языке своего проекта. `getMessage()` — короткий английский текст для логов.
+Every error extends `Foziluff\SmsRason\Exceptions\SmsException`. The exception **class** tells the reason; the user-facing text is yours, in your project's language. `getMessage()` is a short English text for logs.
 
-| Исключение | Когда |
+| Exception | When |
 |---|---|
-| `SmsNotConfiguredException` | не задан `SMSRASON_API_KEY` |
-| `SmsRejectedException` | неверный номер или текст (422) |
-| `SmsBalanceInsufficientException` | не хватает денег на балансе (402) |
-| `SmsKeyRejectedException` | шлюз не принял ключ (401) |
-| `SmsAccountBlockedException` | аккаунт заблокирован (403) |
-| `SmsAlreadySentException` | reference уже использован с другим текстом (409) |
-| `SmsRateLimitedException` | исчерпан лимит в минуту (429) |
-| `SmsGatewayUnavailableException` | шлюз недоступен после 4 попыток |
+| `SmsNotConfiguredException` | `SMSRASON_API_KEY` is not set |
+| `SmsRejectedException` | invalid phone or text (422) |
+| `SmsBalanceInsufficientException` | the balance is too low (402) |
+| `SmsKeyRejectedException` | the gateway rejected the key (401) |
+| `SmsAccountBlockedException` | the account is blocked (403) |
+| `SmsAlreadySentException` | the reference was already used with another phone or text (409) |
+| `SmsRateLimitedException` | the per-minute limit is reached (429) |
+| `SmsGatewayUnavailableException` | the gateway is down after 4 attempts |
 
-Простой вариант — поймать всё одним `catch`:
+The simple way: catch everything at once.
 
 ```php
 use Foziluff\SmsRason\Exceptions\SmsException;
@@ -171,23 +171,23 @@ try {
     SmsRason::send($phone, $text);
 } catch (SmsException $e) {
     report($e);
-    return back()->withErrors(['sms' => 'Не удалось отправить SMS']);
+    return back()->withErrors(['sms' => 'Could not send the SMS']);
 }
 ```
 
-Свой текст на каждую причину — один раз в `bootstrap/app.php`:
+Your own text for each reason, once, in `bootstrap/app.php`:
 
 ```php
 use Foziluff\SmsRason\Exceptions;
 
 ->withExceptions(function (Exceptions $exceptions) {
-    $exceptions->render(fn (Exceptions\SmsBalanceInsufficientException $e) => response()->json(['message' => 'Пополните баланс SMS'], 402));
-    $exceptions->render(fn (Exceptions\SmsRejectedException $e) => response()->json(['message' => 'Проверьте номер и текст'], 422));
-    $exceptions->render(fn (Exceptions\SmsException $e) => response()->json(['message' => 'SMS не отправлено, попробуйте позже'], 424));
+    $exceptions->render(fn (Exceptions\SmsBalanceInsufficientException $e) => response()->json(['message' => 'Top up the SMS balance'], 402));
+    $exceptions->render(fn (Exceptions\SmsRejectedException $e) => response()->json(['message' => 'Check the phone and the text'], 422));
+    $exceptions->render(fn (Exceptions\SmsException $e) => response()->json(['message' => 'SMS not sent, try again later'], 424));
 })
 ```
 
-Сообщения правил `SmsPhone` и `SmsMessage` по умолчанию английские, как у стандартных правил Laravel. Перевести их можно в `lang/ru.json` проекта, ключ — английский текст:
+The `SmsPhone` and `SmsMessage` rules have English messages by default, like Laravel's own rules. To translate them, add the English text as a key to your project's `lang/<locale>.json`:
 
 ```json
 {
@@ -198,14 +198,14 @@ use Foziluff\SmsRason\Exceptions;
 
 ## Testing
 
-Пакет ходит через HTTP-клиент Laravel, поэтому в тестах достаточно `Http::fake()`:
+The package uses Laravel's HTTP client, so `Http::fake()` is all you need in tests:
 
 ```php
 Http::fake([
     'smsrason.com/*' => Http::response(['id' => 1000, 'cost' => 16], 201),
 ]);
 
-SmsRason::send('901234567', 'Тест');
+SmsRason::send('901234567', 'Test');
 
 Http::assertSent(fn ($request) => $request['phone'] === '992901234567');
 ```

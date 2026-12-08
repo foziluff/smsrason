@@ -2,7 +2,7 @@
 
 namespace Foziluff\SmsRason\Exceptions;
 
-/** Не задан SMSRASON_API_KEY или SMSRASON_URL. */
+/** SMSRASON_API_KEY or SMSRASON_URL is not set. */
 class SmsNotConfiguredException extends SmsException
 {
     protected const string MESSAGE = 'SMS is not configured: set SMSRASON_API_KEY.';

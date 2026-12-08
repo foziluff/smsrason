@@ -5,8 +5,8 @@ namespace Foziluff\SmsRason\Exceptions;
 use RuntimeException;
 
 /**
- * Любое SMS, которое не ушло. Причину говорит класс исключения: ловите конкретный класс
- * и показывайте пользователю свой текст, на языке своего проекта. getMessage() — для логов.
+ * Any SMS that was not sent. The exception class tells the reason: catch the concrete class and show
+ * the user your own text, in your project's language. getMessage() is for logs.
  */
 abstract class SmsException extends RuntimeException
 {

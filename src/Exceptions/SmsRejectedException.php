@@ -2,7 +2,7 @@
 
 namespace Foziluff\SmsRason\Exceptions;
 
-/** Шлюз отклонил номер или текст (422); при рассылке — позиции отклонённых номеров (с нуля). */
+/** The gateway refused the phone or the text (422); a bulk names the refused numbers by their positions (from zero). */
 class SmsRejectedException extends SmsException
 {
     protected const string MESSAGE = 'The SMS gateway rejected the phone or the text.';

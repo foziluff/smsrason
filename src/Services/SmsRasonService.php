@@ -24,29 +24,29 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 
 /**
- * SmsRason (Sendline): `POST /messages`, `POST /messages/bulk` по ключу интеграции. Ключ задаёт имя
- * отправителя, поля sender нет. У каждого сообщения есть `client_reference`: повтор с ним шлюз отвечает
- * тем же сообщением и списывает один раз, поэтому таймаут и 5xx повторяются с тем же reference.
- * В лог никогда не попадают номер, текст и ключ.
+ * SmsRason (Sendline): `POST /messages`, `POST /messages/bulk` by the integration key. The key names the
+ * sender, so there is no sender field. Every message carries a `client_reference`: a repeat with it is answered
+ * with the same message and charged once, so a timeout or a 5xx is retried with the same reference.
+ * The log never holds the phone, the text or the key.
  */
 readonly class SmsRasonService
 {
-    /** Номеров в одном bulk-запросе. */
+    /** Numbers in one bulk request. */
     public const int BULK_MAX = 500;
 
-    /** Запросов на сообщение, когда шлюз лежит (5xx, таймаут, обрыв): первый и 3 повтора. */
+    /** Requests per message when the gateway is down (5xx, timeout, dropped connection): the first and 3 retries. */
     private const int ATTEMPTS = 4;
 
-    /** Секунды перед каждым повтором. */
+    /** Seconds before each retry. */
     private const array BACKOFF = [1, 2, 4];
 
-    /** Раундов рассылки без номеров, которые шлюз отклонил. */
+    /** Rounds of a bulk without the numbers the gateway refused. */
     private const int REFUSAL_ROUNDS = 3;
 
-    /** Ожиданий лимита в минуту (600 сообщений, bulk из N весит N) перед отказом. */
+    /** Waits for the per-minute limit (600 messages, a bulk of N weighs N) before giving up. */
     private const int LIMIT_WAITS = 5;
 
-    /** Самое долгое ожидание лимита, что бы ни просил шлюз. */
+    /** The longest wait for the limit, whatever the gateway asks. */
     private const int MAX_RETRY_AFTER = 120;
 
     private const int HTTP_OK = 200;
@@ -64,25 +64,25 @@ readonly class SmsRasonService
      */
     public function __construct(private array $config) {}
 
-    /** Задан ли ключ и адрес шлюза. */
+    /** Whether the gateway key and address are set. */
     public function configured(): bool
     {
         return filled($this->config['key'] ?? null) && filled($this->config['url'] ?? null);
     }
 
-    /** Хост шлюза, чтобы показать администратору (никогда не ключ). */
+    /** The gateway host, safe to show an administrator (never the key). */
     public function host(): ?string
     {
         return parse_url((string) ($this->config['url'] ?? ''), PHP_URL_HOST) ?: null;
     }
 
     /**
-     * Одно SMS. Номер в любом виде (`+992 90 123 45 67`, `901234567`).
+     * One SMS. The phone in any format (`+992 90 123 45 67`, `901234567`).
      *
-     * @param  string|null  $reference  повтор с тем же reference не списывается второй раз; null — новый
-     * @param  bool  $wait  ждать лимит в минуту (для очередей и крона); на странице лучше сразу ошибку
+     * @param  string|null  $reference  a repeat with the same reference is not charged again; null makes a new one
+     * @param  bool  $wait  wait out the per-minute limit (queues, cron); a page had better get the error at once
      *
-     * @throws SmsException любая причина, по своему классу
+     * @throws SmsException any failure, by its class
      */
     public function send(string $phone, string $text, ?string $reference = null, bool $wait = false): SmsSent
     {
@@ -102,13 +102,13 @@ readonly class SmsRasonService
     }
 
     /**
-     * Один текст на много номеров. Не таджикские номера и повторы отбрасываются (считаются в rejected),
-     * остальные уходят запросами по 500 (`<reference>.p1`, `.p2`, …). Номера, которые шлюз отклонил,
-     * убираются, остальное отправляется снова под новым reference (`.r1`, `.r2`).
+     * One text to many numbers. Non-Tajik numbers and duplicates are left out (counted as rejected), the rest
+     * goes in requests of 500 (`<reference>.p1`, `.p2`, …). Numbers the gateway refuses are left out and
+     * the rest is sent again under a new reference (`.r1`, `.r2`).
      *
      * @param  iterable<string|null>  $phones
      *
-     * @throws SmsException любая причина, по своему классу
+     * @throws SmsException any failure, by its class
      */
     public function bulk(iterable $phones, string $text, ?string $reference = null, bool $wait = false): SmsSent
     {
@@ -155,7 +155,7 @@ readonly class SmsRasonService
                     fn (array $body) => is_array($body['ids'] ?? null) && array_is_list($body['ids']) && count($body['ids']) === count($phones)
                         && array_filter($body['ids'], fn ($id) => ! is_int($id)) === []);
             } catch (SmsRejectedException $e) {
-                // Позиции вне списка — это уже не документированный ответ: сдаёмся.
+                // Positions out of the list mean an undocumented answer: give up.
                 $refused = array_intersect_key($phones, array_flip($e->positions));
                 if ($refused === [] || count($refused) !== count($e->positions) || $round > self::REFUSAL_ROUNDS) {
                     throw $e;
@@ -176,14 +176,14 @@ readonly class SmsRasonService
 
     /**
      * @param  array<string, mixed>  $payload
-     * @param  callable(array<string, mixed>): bool  $wellFormed  документированный ли это ответ 2xx
-     * @return array<string, mixed> ответ 201 (принято) или 200 (повтор: то же сообщение, не списано снова)
+     * @param  callable(array<string, mixed>): bool  $wellFormed  whether a 2xx body is the documented answer
+     * @return array<string, mixed> the answer of a 201 (taken) or a 200 (a repeat: the same message, not charged again)
      */
     private function post(string $path, array $payload, string $reference, bool $wait, callable $wellFormed): array
     {
         $attempt = 0;
         $limitWaits = 0;
-        // Попытка, которая могла дойти до шлюза (обрыв, 5xx): 200 на её повтор — списание этого вызова.
+        // An attempt that may have reached the gateway (cut off, 5xx): its repeat's 200 is this call's charge.
         $unsure = false;
         while (true) {
             $attempt++;
@@ -198,7 +198,7 @@ readonly class SmsRasonService
             if (in_array($status, [self::HTTP_CREATED, self::HTTP_OK], true) && is_array($body) && is_int($body['cost'] ?? null) && $body['cost'] >= 0 && $wellFormed($body)) {
                 Log::info(self::LOG.' took the message', ['reference' => $reference, 'status' => $status, 'count' => count($body['ids'] ?? [1]), 'cost' => $body['cost']]);
 
-                // Повтор (200) прошлого вызова — сообщение, принятое тогда: сейчас ничего не списано.
+                // A repeat (200) of an earlier call is the message taken then: nothing is charged now.
                 return $status === self::HTTP_OK && ! $unsure ? ['cost' => 0] + $body : $body;
             }
 
@@ -215,7 +215,7 @@ readonly class SmsRasonService
                 continue;
             }
 
-            // Лежит, оборвалось или ответ не документированный: тот же reference дважды не списывается.
+            // Down, cut off or an undocumented answer: the same reference is never charged twice.
             $retry = $status === null || $status >= self::HTTP_SERVER_ERROR || $status < self::HTTP_BAD_REQUEST;
             if ($retry && $attempt < self::ATTEMPTS) {
                 $unsure = true;
@@ -257,7 +257,7 @@ readonly class SmsRasonService
             ->timeout((int) ($this->config['timeout'] ?? 15));
     }
 
-    /** Секунды ожидания из `retry_after` тела или заголовка `Retry-After`; минута, если не сказано. */
+    /** Seconds to wait from `retry_after` of the body or the `Retry-After` header; a minute when neither says. */
     private function retryAfter(Response $response): int
     {
         $seconds = $response->json('retry_after');
@@ -270,7 +270,7 @@ readonly class SmsRasonService
     }
 
     /**
-     * Отклонённые номера рассылки: `errors` с ключами `phones.N`.
+     * The refused numbers of a bulk: `errors` keyed `phones.N`.
      *
      * @return list<int>
      */

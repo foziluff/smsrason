@@ -6,9 +6,9 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * `client_reference` сообщения: повтор с тем же reference (ретрай, двойной клик, повторный запуск крона)
- * шлюз отвечает тем же сообщением и списывает один раз. Латиница, цифры, `.`, `_`, `-`;
- * до 64 символов, у рассылки до 60 (к ней добавляются суффиксы `.p1`, `.r1`).
+ * The gateway's `client_reference` of a message: a repeat with the same one (a retry, a double click, a second
+ * cron run) is answered with the same message and charged once. Latin letters, digits, `.`, `_`, `-`;
+ * up to 64 characters, a bulk's up to 60 (it gets the `.p1`, `.r1` suffixes).
  */
 final class SmsReference
 {
@@ -16,7 +16,7 @@ final class SmsReference
 
     public const int BULK_MAX_LENGTH = 60;
 
-    /** Новый уникальный reference: каждый вызов — отдельное сообщение. */
+    /** A new unique reference: every call is a message of its own. */
     public static function generate(string $prefix = 'sms'): string
     {
         return $prefix.'-'.Str::lower((string) Str::ulid());
