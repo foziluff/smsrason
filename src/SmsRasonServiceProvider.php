@@ -11,13 +11,8 @@ class SmsRasonServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/smsrason.php', 'smsrason');
 
-        $this->app->singleton(SmsRasonService::class, fn ($app) => new SmsRasonService($app['config']->get('smsrason', [])));
+        $this->app->singleton(SmsRasonService::class, fn ($app) => new SmsRasonService($app['config']->get('smsrason.key')));
     }
 
-    public function boot(): void
-    {
-        if ($this->app->runningInConsole()) {
-            $this->publishes([__DIR__.'/../config/smsrason.php' => $this->app->configPath('smsrason.php')], 'smsrason-config');
-        }
-    }
+    public function boot(): void {}
 }

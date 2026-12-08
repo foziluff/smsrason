@@ -57,23 +57,27 @@ readonly class SmsRasonService
 
     private const int HTTP_SERVER_ERROR = 500;
 
+    private const string URL = 'https://smsrason.com/api/v1';
+
+    /** Seconds to connect and for the whole request. */
+    private const int CONNECT_TIMEOUT = 5;
+
+    private const int TIMEOUT = 15;
+
     private const string LOG = '[SMS] SmsRason';
 
-    /**
-     * @param  array{url?: string|null, key?: string|null, connect_timeout?: int, timeout?: int}  $config
-     */
-    public function __construct(private array $config) {}
+    public function __construct(private ?string $key) {}
 
-    /** Whether the gateway key and address are set. */
+    /** Whether the gateway key is set. */
     public function configured(): bool
     {
-        return filled($this->config['key'] ?? null) && filled($this->config['url'] ?? null);
+        return filled($this->key);
     }
 
     /** The gateway host, safe to show an administrator (never the key). */
     public function host(): ?string
     {
-        return parse_url((string) ($this->config['url'] ?? ''), PHP_URL_HOST) ?: null;
+        return parse_url(self::URL, PHP_URL_HOST) ?: null;
     }
 
     /**
@@ -248,13 +252,13 @@ readonly class SmsRasonService
     {
         $locale = App::getLocale();
 
-        return Http::baseUrl(rtrim((string) ($this->config['url'] ?? ''), '/'))
-            ->withToken((string) ($this->config['key'] ?? ''))
+        return Http::baseUrl(self::URL)
+            ->withToken((string) $this->key)
             ->acceptJson()
             ->asJson()
             ->withHeaders(['Accept-Language' => in_array($locale, ['ru', 'tg', 'en'], true) ? $locale : 'ru'])
-            ->connectTimeout((int) ($this->config['connect_timeout'] ?? 5))
-            ->timeout((int) ($this->config['timeout'] ?? 15));
+            ->connectTimeout(self::CONNECT_TIMEOUT)
+            ->timeout(self::TIMEOUT);
     }
 
     /** Seconds to wait from `retry_after` of the body or the `Retry-After` header; a minute when neither says. */

@@ -15,7 +15,7 @@ SmsRason::send('+992 90 123 45 67', 'Your code: 4821');
 - **No wasted requests**: a text the gateway would refuse (over 10 parts, control characters) is rejected before any request. Parts are counted as GSM-7 / UCS-2, exactly as the gateway counts them.
 - **Clear errors**: every failure reason has its own exception class. No translations and no language lock-in: your project writes its own user-facing texts.
 - **Secure**: the key goes in the header only, and the log never holds the phone, the text or the key.
-- **Zero config**: nothing to publish, one `.env` variable is enough. Works with `config:cache` and Octane.
+- **Zero config**: nothing to publish, only the API key in `.env`. Works with `config:cache` and Octane.
 
 ## Requirements
 
@@ -36,21 +36,7 @@ Add your integration key to `.env`:
 SMSRASON_API_KEY=sms_xxxxxxxxxxxxxxxx
 ```
 
-The key defines the sender name, so there is no `sender` to pass.
-
-Optional variables:
-
-```env
-SMSRASON_URL=https://smsrason.com/api/v1
-SMSRASON_CONNECT_TIMEOUT=5
-SMSRASON_TIMEOUT=15
-```
-
-To change the config file (optional):
-
-```bash
-php artisan vendor:publish --tag=smsrason-config
-```
+That's it. The key defines the sender name, so there is no `sender` to pass.
 
 ## Usage
 
