@@ -2,22 +2,18 @@
 
 namespace Foziluff\SmsRason\Exceptions;
 
-use Illuminate\Support\Facades\Lang;
 use RuntimeException;
 
 /**
- * Любое SMS, которое не ушло. Ловите его в фоновых отправках; конкретный класс говорит причину,
- * а getMessage() — готовый текст для человека (ru/en).
+ * Любое SMS, которое не ушло. Причину говорит класс исключения: ловите конкретный класс
+ * и показывайте пользователю свой текст, на языке своего проекта. getMessage() — для логов.
  */
 abstract class SmsException extends RuntimeException
 {
-    /** Ключ перевода в smsrason::errors. */
-    protected const string KEY = 'gateway_unavailable';
+    protected const string MESSAGE = 'The SMS was not sent.';
 
     public function __construct()
     {
-        $message = Lang::get('smsrason::errors.'.static::KEY);
-
-        parent::__construct(is_string($message) ? $message : static::KEY);
+        parent::__construct(static::MESSAGE);
     }
 }

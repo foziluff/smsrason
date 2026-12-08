@@ -13,7 +13,7 @@ SmsRason::send('+992 90 123 45 67', 'Салом! Код: 4821');
 - **Рассылки любого размера**: `SmsRason::bulk($phones, $text)` сам режет на запросы по 500, убирает дубли и неверные номера, а номера, отклонённые шлюзом, выкидывает и досылает остальным.
 - **Номер в любом виде**: `+992 (90) 123-45-67`, `00992901234567`, `901234567` → `992901234567`.
 - **Лишний запрос не уходит**: текст, который шлюз отклонит (больше 10 частей, управляющие символы), отсекается до запроса. Подсчёт частей GSM-7 / UCS-2 такой же, как у шлюза.
-- **Понятные ошибки**: каждая причина — свой класс исключения с готовым текстом (ru/en).
+- **Понятные ошибки**: каждая причина — свой класс исключения. Без переводов и привязки к языку: тексты для пользователя задаёт сам проект.
 - **Безопасно**: ключ только в заголовке, в лог не попадают ни номер, ни текст, ни ключ.
 - **Zero config**: публиковать ничего не нужно, хватает одной переменной в `.env`. Работает с `config:cache` и Octane.
 
@@ -46,11 +46,10 @@ SMSRASON_CONNECT_TIMEOUT=5
 SMSRASON_TIMEOUT=15
 ```
 
-Если нужно поменять конфиг или переводы:
+Если нужно поменять конфиг (необязательно):
 
 ```bash
 php artisan vendor:publish --tag=smsrason-config
-php artisan vendor:publish --tag=smsrason-lang
 ```
 
 ## Usage
@@ -150,7 +149,7 @@ SmsText::fits($text);                    // возьмёт ли шлюз тек�
 
 ## Error Handling
 
-Все ошибки наследуют `Foziluff\SmsRason\Exceptions\SmsException`, а `getMessage()` — готовый текст для пользователя (ru/en, по локали приложения).
+Все ошибки наследуют `Foziluff\SmsRason\Exceptions\SmsException`. Причину говорит **класс** исключения, а текст для пользователя вы пишете сами, на языке своего проекта. `getMessage()` — короткий английский текст для логов.
 
 | Исключение | Когда |
 |---|---|
@@ -163,17 +162,37 @@ SmsText::fits($text);                    // возьмёт ли шлюз тек�
 | `SmsRateLimitedException` | исчерпан лимит в минуту (429) |
 | `SmsGatewayUnavailableException` | шлюз недоступен после 4 попыток |
 
+Простой вариант — поймать всё одним `catch`:
+
 ```php
-use Foziluff\SmsRason\Exceptions\SmsBalanceInsufficientException;
 use Foziluff\SmsRason\Exceptions\SmsException;
 
 try {
     SmsRason::send($phone, $text);
-} catch (SmsBalanceInsufficientException $e) {
-    // пополнить баланс
 } catch (SmsException $e) {
     report($e);
-    return back()->withErrors(['sms' => $e->getMessage()]);
+    return back()->withErrors(['sms' => 'Не удалось отправить SMS']);
+}
+```
+
+Свой текст на каждую причину — один раз в `bootstrap/app.php`:
+
+```php
+use Foziluff\SmsRason\Exceptions;
+
+->withExceptions(function (Exceptions $exceptions) {
+    $exceptions->render(fn (Exceptions\SmsBalanceInsufficientException $e) => response()->json(['message' => 'Пополните баланс SMS'], 402));
+    $exceptions->render(fn (Exceptions\SmsRejectedException $e) => response()->json(['message' => 'Проверьте номер и текст'], 422));
+    $exceptions->render(fn (Exceptions\SmsException $e) => response()->json(['message' => 'SMS не отправлено, попробуйте позже'], 424));
+})
+```
+
+Сообщения правил `SmsPhone` и `SmsMessage` по умолчанию английские, как у стандартных правил Laravel. Перевести их можно в `lang/ru.json` проекта, ключ — английский текст:
+
+```json
+{
+    "The :attribute must be a valid Tajik phone number.": "Поле :attribute должно быть таджикским номером.",
+    "The :attribute must be 1-1530 characters, at most 10 SMS parts, without control characters.": "Текст SMS: до 1530 символов и не больше 10 частей."
 }
 ```
 

@@ -12,7 +12,7 @@ class SmsPhone implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value) || ! Phone::valid($value)) {
-            $fail('smsrason::errors.phone_invalid')->translate();
+            $fail('The :attribute must be a valid Tajik phone number.')->translate();
         }
     }
 }

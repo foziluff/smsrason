@@ -12,7 +12,7 @@ class SmsMessage implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value) || ! SmsText::fits($value)) {
-            $fail('smsrason::errors.text_invalid')->translate();
+            $fail('The :attribute must be 1-1530 characters, at most 10 SMS parts, without control characters.')->translate();
         }
     }
 }

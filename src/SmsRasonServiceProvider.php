@@ -16,11 +16,8 @@ class SmsRasonServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadTranslationsFrom(__DIR__.'/../lang', 'smsrason');
-
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/smsrason.php' => $this->app->configPath('smsrason.php')], 'smsrason-config');
-            $this->publishes([__DIR__.'/../lang' => $this->app->langPath('vendor/smsrason')], 'smsrason-lang');
         }
     }
 }
