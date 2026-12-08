@@ -1,0 +1,35 @@
+{
+    "name": "foziluff/smsrason",
+    "description": "Simple SMS sending through SmsRason (Sendline) gateway for Laravel",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "sms", "smsrason", "sendline", "tajikistan"],
+    "require": {
+        "php": "^8.3",
+        "illuminate/support": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/http": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/translation": "^11.0 || ^12.0 || ^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.10",
+        "laravel/pint": "^1.30"
+    },
+    "autoload": {
+        "psr-4": {
+            "Foziluff\\SmsRason\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Foziluff\\SmsRason\\SmsRasonServiceProvider"
+            ],
+            "aliases": {
+                "SmsRason": "Foziluff\\SmsRason\\Facades\\SmsRason"
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
